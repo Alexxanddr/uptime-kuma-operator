@@ -6,16 +6,24 @@ import socket
 import subprocess
 import time
 import copy
+from contextlib import closing, contextmanager
 import pytest
 import requests
 from uptime_kuma_api import UptimeKumaApi
-from uptime_kuma_api.exceptions import UptimeKumaException
-from kuma_operator.config import parse
+from uptime_kuma_api.exceptions import Timeout, UptimeKumaException
+from kuma_operator.client import KumaManager
+from kuma_operator.config import Settings, parse
 from kuma_operator.reconciler import reconcile
 
 
 @pytest.fixture(scope="module")
 def live_kuma():
+    with disposable_kuma() as api:
+        yield api
+
+
+@contextmanager
+def disposable_kuma(*, disable_auth=False):
     if os.getenv("RUN_KUMA_INTEGRATION") != "1":
         pytest.skip("set RUN_KUMA_INTEGRATION=1 for disposable Docker Kuma")
     image = os.getenv("KUMA_TEST_IMAGE", "louislam/uptime-kuma:2.0.2")
@@ -69,11 +77,37 @@ def live_kuma():
         password = secrets.token_urlsafe(24)
         api.setup("test-user", password)
         api.login("test-user", password)
+        if disable_auth:
+            api.set_settings(password=password, disableAuth=True)
         yield api
     finally:
         if api:
             api.disconnect()
         subprocess.run(["docker", "rm", "-f", "-v", name], check=True, capture_output=True)
+
+
+@pytest.mark.integration
+def test_auto_login_requires_server_confirmation(live_kuma):
+    with closing(KumaManager(Settings(live_kuma.url, timeout=1))) as manager:
+        with pytest.raises(Timeout, match="AUTO_LOGIN"):
+            with manager.session():
+                pytest.fail("Unexpected session on a password-protected Kuma instance")
+
+
+@pytest.mark.integration
+def test_auto_login_lifecycle_after_reconnect(monkeypatch, body):
+    with disposable_kuma(disable_auth=True) as server:
+        monkeypatch.setenv("KUMA_URL", server.url)
+        monkeypatch.delenv("KUMA_USER", raising=False)
+        monkeypatch.delenv("KUMA_PASS", raising=False)
+        with closing(KumaManager(Settings.from_env())) as manager:
+            cfg = parse(body)
+            with manager.session() as api:
+                assert reconcile(api, body, cfg) == "created"
+                api.disconnect()
+            with manager.session() as api:
+                assert reconcile(api, body, cfg) == "unchanged"
+                assert reconcile(api, body, None, deleting=True) == "deleted"
 
 
 @pytest.mark.integration
@@ -248,10 +282,9 @@ def test_fixture_retries_socket_startup_and_cleans_up(monkeypatch):
         return api
 
     monkeypatch.setattr(module, "UptimeKumaApi", connect)
-    fixture = live_kuma.__wrapped__()
-    assert next(fixture) is api
-    assert attempts == ["connect", "connect"]
-    fixture.close()
+    with disposable_kuma() as server:
+        assert server is api
+        assert attempts == ["connect", "connect"]
     assert attempts[-1] == "disconnect"
     assert commands[0][:2] == ["docker", "run"]
     assert commands[-1][:4] == ["docker", "rm", "-f", "-v"]

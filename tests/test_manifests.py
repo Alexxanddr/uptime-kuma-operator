@@ -16,11 +16,12 @@ def test_deployment_security_and_secret_references():
     assert c["securityContext"]["capabilities"]["drop"] == ["ALL"]
     for probe in ["readinessProbe", "livenessProbe", "startupProbe"]:
         assert c[probe]["httpGet"]["path"] == "/healthz"
-    for key in ["KUMA_URL", "KUMA_USER", "KUMA_PASS"]:
-        assert (
-            next(e for e in c["env"] if e["name"] == key)["valueFrom"]["secretKeyRef"]["name"]
-            == "uptime-kuma-creds"
-        )
+    env = {entry["name"]: entry for entry in c["env"]}
+    for key in ("url", "user", "pass"):
+        ref = env[f"KUMA_{key.upper()}"]["valueFrom"]["secretKeyRef"]
+        assert ref["name"] == "uptime-kuma-creds"
+        assert ref["key"] == key
+        assert ref.get("optional", False) is (key != "url")
 
 
 def test_rbac_has_no_secret_or_workload_update_access():

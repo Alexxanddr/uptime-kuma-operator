@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0 — 2026-12-26
+
+- Support Kuma instances with built-in authentication disabled
+  ([#1](https://github.com/Alexxanddr/uptime-kuma-operator/issues/1)).
+  Update the operator image and Deployment, then omit both `user` and `pass`
+  from the Secret to use [Kuma auto-login](docs/installation.md#kuma-auto-login).
+  Existing username/password deployments need no changes.
+- Reject incomplete credential pairs and require Kuma to confirm auto-login
+  on every connection, including after reconnects.
+- Update OAuthLib to 4.0.1 for
+  [CVE-2026-49272](https://github.com/advisories/GHSA-3jp2-3mrg-2vxc).
+
 ## 1.2.1 — 2026-11-01
 
 - Limit synchronous handlers to one worker because all Kuma transactions share

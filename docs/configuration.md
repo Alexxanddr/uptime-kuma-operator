@@ -59,8 +59,8 @@ resources. For ping/DNS, prefer `hostname` over the legacy `url` field. See
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `KUMA_URL` | Kuma HTTP(S) base URL | Required |
-| `KUMA_USER` | Kuma account username | Required |
-| `KUMA_PASS` | Kuma account password | Required |
+| `KUMA_USER` | Kuma account username | Omit with `KUMA_PASS` for auto-login |
+| `KUMA_PASS` | Kuma account password | Omit with `KUMA_USER` for auto-login |
 | `KUMA_TIMEOUT` | Per-client-operation timeout in seconds, greater than 0 and at most 300 | `10` |
 | `KUMA_RESYNC_INTERVAL` | Drift reconciliation interval, 1–86400 seconds | `300` |
 | `KUMA_ANNOTATION_PREFIX` | Application annotation prefix; a custom prefix also isolates framework persistence | `uptime-kuma.io` |
@@ -70,9 +70,12 @@ resources. For ping/DNS, prefer `hostname` over the legacy `url` field. See
 | `KUMA_STATUS_PAGE_GROUPS` | JSON map of source monitor-group IDs to reserved public-group IDs | Disabled |
 | `LOG_LEVEL` | Root logging level | `INFO` |
 
-Credentials are required at startup. Environment changes require a process
-restart. Socket.IO transport authentication is managed by the client; automatic
-unauthenticated reconnect is disabled in favor of rebuilding a logged-in session.
+Set both credentials for normal login. A single credential is a configuration
+error. If both are unset or empty, the operator waits up to `KUMA_TIMEOUT` for
+Kuma's `autoLogin` event before reconciling. This requires an instance with
+[built-in authentication disabled](installation.md#kuma-auto-login).
+Failed credential login never falls back to auto-login. Each new connection
+uses the same mode. Restart the operator after environment changes.
 
 ## Generated state
 

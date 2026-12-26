@@ -27,8 +27,8 @@ server protocol changes require client compatibility checks.
   authorization boundary. Protect credentials and scope access appropriately.
 - Health indicates process availability, not guaranteed remote authentication.
   Counters are process-local and are not a Prometheus exporter.
-- Username/password login is exposed; two-factor tokens and custom CA paths are
-  not configurable through the current environment interface.
+- The operator supports username/password login and Kuma auto-login.
+  Interactive OIDC, two-factor tokens and custom CA paths are unsupported.
 - E2E tests the source deployment separately from the final image's registry
   delivery. Multiarchitecture publication is configured in CI but must actually
   run before claiming a published artifact exists.

@@ -51,7 +51,7 @@ multidict==7.2.1
     # via
     #   aiohttp
     #   yarl
-oauthlib==4.0.0
+oauthlib==4.0.1
     # via requests-oauthlib
 packaging==26.3
     # via uptime-kuma-api2

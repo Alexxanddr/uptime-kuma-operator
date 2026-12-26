@@ -87,10 +87,34 @@ def test_settings(monkeypatch):
         Settings.from_env()
     for key, value in [("KUMA_URL", "https://kuma.test"), ("KUMA_USER", "user"), ("KUMA_PASS", "secret")]:
         monkeypatch.setenv(key, value)
-    assert Settings.from_env().timeout == 10
+    settings = Settings.from_env()
+    assert settings.timeout == 10
+    assert (settings.username, settings.password) == ("user", "secret")
     monkeypatch.setenv("KUMA_TIMEOUT", "0")
     with pytest.raises(InvalidConfig):
         Settings.from_env()
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_settings_allow_kuma_auto_login(monkeypatch, empty):
+    monkeypatch.setenv("KUMA_URL", "https://kuma.test")
+    for key in ("KUMA_USER", "KUMA_PASS"):
+        if empty:
+            monkeypatch.setenv(key, "")
+        else:
+            monkeypatch.delenv(key, raising=False)
+    settings = Settings.from_env()
+    assert settings.username is None and settings.password is None
+
+
+@pytest.mark.parametrize("present,missing", [("KUMA_USER", "KUMA_PASS"), ("KUMA_PASS", "KUMA_USER")])
+def test_settings_reject_partial_credentials(monkeypatch, present, missing):
+    monkeypatch.setenv("KUMA_URL", "https://kuma.test")
+    monkeypatch.setenv(present, "sensitive")
+    monkeypatch.delenv(missing, raising=False)
+    with pytest.raises(InvalidConfig, match="KUMA_USER and KUMA_PASS") as exc:
+        Settings.from_env()
+    assert "sensitive" not in str(exc.value)
 
 
 @pytest.mark.parametrize("url,port", [("host.test:42", 42), ("[::1]:443", 443)])

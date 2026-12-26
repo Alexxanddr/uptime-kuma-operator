@@ -58,25 +58,29 @@ class StatusPageSettings:
 @dataclass(frozen=True)
 class Settings:
     url: str
-    username: str
-    password: str = field(repr=False)
+    username: str | None = None
+    password: str | None = field(default=None, repr=False)
     timeout: float = 10
     status_page: StatusPageSettings | None = None
 
     @classmethod
     def from_env(cls):
-        values = [os.getenv(key, "") for key in ("KUMA_URL", "KUMA_USER", "KUMA_PASS")]
-        if not all(values):
-            raise InvalidConfig("KUMA_URL, KUMA_USER and KUMA_PASS are required")
-        if urlsplit(values[0]).scheme not in ("http", "https"):
+        url = os.getenv("KUMA_URL")
+        if not url:
+            raise InvalidConfig("KUMA_URL is required")
+        if urlsplit(url).scheme not in ("http", "https"):
             raise InvalidConfig("KUMA_URL requires http or https")
+        username = os.getenv("KUMA_USER") or None
+        password = os.getenv("KUMA_PASS") or None
+        if (username is None) != (password is None):
+            raise InvalidConfig("Set both KUMA_USER and KUMA_PASS or omit both for Kuma auto-login")
         try:
             timeout = float(os.getenv("KUMA_TIMEOUT", "10"))
             if not 0 < timeout <= 300:
                 raise ValueError
         except ValueError:
             raise InvalidConfig("KUMA_TIMEOUT must be in (0, 300]") from None
-        return cls(*values, timeout=timeout, status_page=StatusPageSettings.from_env())
+        return cls(url, username, password, timeout=timeout, status_page=StatusPageSettings.from_env())
 
 
 def resync_interval():

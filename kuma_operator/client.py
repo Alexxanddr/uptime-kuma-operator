@@ -37,6 +37,7 @@ class KumaManager:
                         # Socket.IO reconnect does not repeat Kuma authentication.
                         # Rebuild the whole authenticated session instead.
                         self.api.sio.reconnection = False
+                    # With two None values the client waits for Kuma's autoLogin event.
                     self.api.login(self.settings.username, self.settings.password)
                 yield self.api
             except Exception:

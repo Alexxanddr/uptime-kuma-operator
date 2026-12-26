@@ -3,14 +3,14 @@
 ## Requirements
 
 - Kubernetes providing the `apps/v1` Deployment, StatefulSet, and DaemonSet APIs.
-- A reachable Uptime Kuma instance and an account with monitor management access.
+- A reachable Uptime Kuma instance with monitor management access.
 - Permission to create the supplied namespace, ServiceAccount, and RBAC resources.
 - An operator image built from the desired source revision or a verified release.
 
 See [compatibility](limitations.md) for the combinations exercised by tests.
-The account authenticates to Socket.IO with a username and password; a Kuma
-Prometheus API key does not authenticate this integration. Two-factor login and
-custom CA configuration are not exposed by the current environment interface.
+Use a Kuma username and password for Socket.IO or
+[Kuma auto-login](#kuma-auto-login) if built-in authentication is disabled.
+Prometheus API keys, two-factor login and custom CA paths are unsupported.
 
 Select the cluster using your normal kubeconfig workflow. Every command below
 uses the cluster you selected; no personal kubeconfig path is embedded in the
@@ -49,12 +49,34 @@ Create an Opaque Secret in that namespace with these keys:
 | Key | Value |
 | --- | --- |
 | `url` | Kuma base URL, such as `https://kuma.example.com` |
-| `user` | Kuma username |
-| `pass` | Kuma password |
+| `user` | Kuma username for password login |
+| `pass` | Kuma password for password login |
 
 Use your secret manager or populate a local copy of
 [`kubernetes/secret.yaml`](../kubernetes/secret.yaml). Keep that copy outside the
 repository or in an ignored local file. The checked-in values are placeholders.
+
+### Kuma auto-login
+
+If Kuma already has built-in authentication disabled, use the updated
+[Deployment](../kubernetes/operator.yaml) and omit both credential keys.
+The Secret is still required for the URL.
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: uptime-kuma-creds
+  namespace: uptime-kuma-operator
+type: Opaque
+stringData:
+  url: "http://uptime-kuma.monitoring.svc.cluster.local:3001"
+```
+
+Restrict access to this endpoint to trusted clients. Anyone who can reach it
+can manage Kuma. If a proxy handles OIDC for the web interface, use a protected
+internal route that allows the operator to reach Socket.IO without an interactive
+sign-in. The operator does not perform an OIDC flow or change Kuma settings.
 
 ## Deploy and verify
 

@@ -12,9 +12,9 @@ Kuma Socket.IO API; no CustomResourceDefinitions are required.
 
 ## Quick start
 
-You need Kubernetes credentials with permission to install the supplied RBAC,
-an existing Kuma instance reachable from the cluster, and a Kuma account that
-can manage monitors. Run **one active operator per watched scope and Kuma account**.
+You need Kubernetes credentials with permission to install the supplied RBAC
+and access to manage monitors on a Kuma instance reachable from the cluster.
+Run **one active operator per watched scope and Kuma account**.
 
 The documentation follows this source revision. A previously published `latest`
 image may not include these changes; releases use explicit version tags.
@@ -39,6 +39,11 @@ Create Secret `uptime-kuma-creds` in namespace `uptime-kuma-operator` using your
 secret manager, with keys `url`, `user`, and `pass`. The
 [Secret template](kubernetes/secret.yaml) shows the expected shape; replace its
 placeholders locally and keep real credentials out of Git.
+
+If Kuma already has built-in authentication disabled, supply only `url`.
+The operator waits for Kuma to confirm auto-login. See the
+[access requirements](docs/installation.md#kuma-auto-login) for deployments
+behind an authentication proxy.
 
 Set the image reference in a rendered deployment and install it:
 

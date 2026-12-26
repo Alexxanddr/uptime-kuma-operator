@@ -1,9 +1,14 @@
 # Migration and compatibility
 
-No CRD or conversion webhook is required. Preserve the workload annotations,
-KUMA_URL/KUMA_USER/KUMA_PASS Secret keys and `kopf run ... operator.py` entrypoint.
-Top-level annotations override template annotations individually. The TCP/ping aliases, target defaults, host/port formats, and DNS resolver
-options from the upstream TCP-support release are preserved.
+No CRD or conversion webhook is required. Preserve the workload annotations
+and `kopf run ... operator.py` entrypoint. Top-level annotations override
+template annotations individually. The TCP/ping aliases, target defaults,
+host/port formats, and DNS resolver options are preserved.
+
+Password-based installations keep the existing `url`, `user` and `pass` Secret
+keys. To switch to [Kuma auto-login](installation.md#kuma-auto-login), upgrade
+both the image and the Deployment. Older manifests require the two credential
+keys and will prevent the Pod from starting if you remove them.
 
 ## Before upgrading
 
